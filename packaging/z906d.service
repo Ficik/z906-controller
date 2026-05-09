@@ -1,0 +1,52 @@
+[Unit]
+Description=Logitech Z906 control daemon
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/z906d \
+  --device=/dev/ttyAMA0 \
+  --http=127.0.0.1:8086 \
+  --socket=/run/z906d/z906d.sock
+# Optional flags. To enable: yank a line below (yy), paste above
+# `--socket` (P), then remove the leading `# `. The trailing backslashes
+# already match the multi-line ExecStart syntax.
+#  --enable-gpio=4 \
+#  --default-effect=3d \
+#  --mqtt-broker=tcp://192.168.1.10:1883 \
+#  --mqtt-user=USER \
+#  --mqtt-pass=PASS \
+#  --mqtt-topic=z906 \
+#  --trace \
+# /dev/ttyAMA0 is the Raspberry Pi GPIO UART. For a USB-to-serial adapter
+# use /dev/ttyUSB0 and update DeviceAllow= below to match.
+Restart=on-failure
+RestartSec=2
+
+# Run as a dedicated user; create with:
+#   sudo useradd --system --no-create-home --shell /usr/sbin/nologin z906
+# and add it to the dialout (or tty) group on your distro so it can access
+# the serial device.
+User=z906
+Group=z906
+SupplementaryGroups=dialout gpio
+
+# /run/z906d/ is created automatically and cleaned up on stop.
+RuntimeDirectory=z906d
+RuntimeDirectoryMode=0755
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+DeviceAllow=/dev/ttyAMA0 rw
+DeviceAllow=/dev/gpiochip0 rw
+
+[Install]
+WantedBy=multi-user.target

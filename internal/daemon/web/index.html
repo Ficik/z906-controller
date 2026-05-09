@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a1a1a">
+<title>Z906 Console</title>
+<style>
+:root {
+  --bg:        #161616;
+  --panel:     #232323;
+  --panel-2:   #2c2c2c;
+  --line:      #383838;
+  --text:      #ececec;
+  --muted:     #8a8a8a;
+  --accent:    #ff7a1a;
+  --accent-dim:#c25400;
+  --accent-bg: rgba(255,122,26,.12);
+  --danger:    #d04141;
+  --ok:        #4caf50;
+  --radius:    10px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+h1, h2, h3 { font-weight: 600; letter-spacing: .02em; margin: 0; }
+small, .muted { color: var(--muted); }
+
+.container { max-width: 760px; margin: 0 auto; padding: 16px; }
+
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 14px 18px; margin-bottom: 16px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+}
+header .title { display: flex; align-items: center; gap: 12px; }
+header h1 { font-size: 18px; text-transform: uppercase; letter-spacing: .14em; }
+header .meta { font-size: 12px; color: var(--muted); text-align: right; }
+
+.led {
+  width: 12px; height: 12px; border-radius: 50%;
+  background: #444; box-shadow: inset 0 0 4px #000;
+  transition: background .15s, box-shadow .15s;
+}
+.led.on  { background: var(--accent); box-shadow: 0 0 8px var(--accent), inset 0 0 2px #fff8; }
+.led.dim { background: var(--accent-dim); box-shadow: 0 0 4px var(--accent-dim); }
+
+.panel {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px;
+}
+.panel h2 {
+  font-size: 11px; text-transform: uppercase; letter-spacing: .18em;
+  color: var(--muted); margin-bottom: 10px;
+}
+.panel-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  appearance: none; -webkit-appearance: none;
+  background: var(--panel-2); color: var(--text);
+  border: 1px solid var(--line); border-radius: 8px;
+  padding: 10px 14px; min-height: 44px; min-width: 44px;
+  font: inherit; cursor: pointer;
+  transition: background .12s, border-color .12s, color .12s;
+}
+.btn:hover { border-color: #555; }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn.active {
+  background: var(--accent-bg); color: var(--accent);
+  border-color: var(--accent);
+}
+.btn.primary { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 600; }
+.btn.primary:hover { background: #ff8c33; }
+.btn.danger.active { background: rgba(208,65,65,.15); color: var(--danger); border-color: var(--danger); }
+
+.grid {
+  display: grid; gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+}
+
+.channels { display: flex; flex-direction: column; gap: 14px; }
+.channel { display: grid; gap: 8px; grid-template-columns: 80px 1fr auto auto auto; align-items: center; }
+.channel .name { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.channel .value { min-width: 36px; text-align: right; font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 600; }
+.channel input[type=range] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 4px; background: var(--line); border-radius: 2px; outline: none;
+}
+.channel input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 18px; height: 18px;
+  border-radius: 50%; background: var(--accent); cursor: pointer;
+  box-shadow: 0 0 4px var(--accent);
+}
+.channel input[type=range]::-moz-range-thumb {
+  width: 18px; height: 18px; border: 0;
+  border-radius: 50%; background: var(--accent); cursor: pointer;
+  box-shadow: 0 0 4px var(--accent);
+}
+
+.speakers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-width: 260px; }
+.spk {
+  display: flex; align-items: center; gap: 6px; font-size: 12px;
+  color: var(--muted); padding: 6px 8px; border-radius: 6px;
+  background: var(--panel-2); border: 1px solid var(--line);
+}
+.spk.on { color: var(--accent); border-color: var(--accent); }
+
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 13px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.toast {
+  position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px 14px; font-size: 13px; color: var(--text);
+  opacity: 0; transition: opacity .2s;
+  pointer-events: none; z-index: 99;
+}
+.toast.show { opacity: 1; }
+.toast.err { border-color: var(--danger); color: var(--danger); }
+
+body.amp-off section.panel:not(:first-of-type) {
+  opacity: .35; pointer-events: none;
+}
+
+@media (max-width: 520px) {
+  .channel { grid-template-columns: 60px 1fr auto; }
+  .channel .btn-fine { display: none; }
+  header h1 { font-size: 15px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="title">
+      <span class="led" id="ledPower" title="Amplifier"></span>
+      <h1>Z906</h1>
+    </div>
+    <div class="meta">
+      <div id="metaFw">—</div>
+      <div id="metaSeen" class="muted">—</div>
+    </div>
+  </header>
+
+  <section class="panel">
+    <h2>Power</h2>
+    <div class="panel-row">
+      <div style="display:flex; gap:8px;">
+        <button class="btn" data-power="on">Amp on</button>
+        <button class="btn" data-power="off">Amp off</button>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn danger" id="btnMute" data-mute>Mute</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Input</h2>
+    <div class="grid" id="inputs">
+      <button class="btn" data-input="1">TRS 5.1</button>
+      <button class="btn" data-input="2">RCA 2.0</button>
+      <button class="btn" data-input="3">Optical 1</button>
+      <button class="btn" data-input="4">Optical 2</button>
+      <button class="btn" data-input="5">Coaxial</button>
+      <button class="btn" data-input="aux">AUX</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Effect (current input)</h2>
+    <div class="grid" id="effects">
+      <button class="btn" data-effect="3d">3D</button>
+      <button class="btn" data-effect="2.1">2.1</button>
+      <button class="btn" data-effect="4.1">4.1</button>
+      <button class="btn" data-effect="none">None</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Levels</h2>
+    <div class="channels" id="channels">
+      <!-- rendered by JS -->
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Status</h2>
+    <dl class="kv">
+      <dt>Signal</dt><dd id="kvSignal">—</dd>
+      <dt>Standby</dt><dd id="kvStandby">—</dd>
+      <dt>Auto-standby</dt><dd id="kvAuto">—</dd>
+      <dt>Mute flag</dt><dd id="kvMute">—</dd>
+      <dt>Temp</dt><dd id="kvTemp">—</dd>
+    </dl>
+  </section>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CHANNELS = [
+  { id: "main",   label: "Main"   },
+  { id: "rear",   label: "Rear"   },
+  { id: "center", label: "Center" },
+  { id: "sub",    label: "Sub"    },
+];
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+const state = { status: null, busy: false };
+
+function toast(msg, isErr = false) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.toggle("err", isErr);
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+async function api(method, path, body) {
+  if (state.busy) return null;
+  state.busy = true;
+  try {
+    const opts = { method, headers: { "Content-Type": "application/json" } };
+    if (body) opts.body = JSON.stringify(body);
+    const r = await fetch(path, opts);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+    return j;
+  } catch (e) {
+    toast(e.message, true);
+    return null;
+  } finally {
+    state.busy = false;
+  }
+}
+
+function renderChannels() {
+  const root = $("#channels");
+  root.innerHTML = "";
+  for (const c of CHANNELS) {
+    const row = document.createElement("div");
+    row.className = "channel";
+    row.innerHTML = `
+      <div class="name">${c.label}</div>
+      <input type="range" min="0" max="43" value="0" data-ch="${c.id}" data-role="slider">
+      <button class="btn btn-fine" data-ch="${c.id}" data-delta="-1">−</button>
+      <button class="btn btn-fine" data-ch="${c.id}" data-delta="+1">+</button>
+      <div class="value" data-ch="${c.id}" data-role="value">0</div>
+    `;
+    root.appendChild(row);
+  }
+
+  // Slider commits on release (debounced) — avoid spamming the serial bus.
+  let pending = {};
+  $$('input[data-role="slider"]').forEach(slider => {
+    slider.addEventListener("input", e => {
+      const ch = e.target.dataset.ch;
+      $(`[data-ch="${ch}"][data-role="value"]`).textContent = e.target.value;
+    });
+    slider.addEventListener("change", async e => {
+      const ch = e.target.dataset.ch;
+      const v = parseInt(e.target.value, 10);
+      const r = await api("POST", "/api/volume", { channel: ch, level: v });
+      if (r) applyStatus(r);
+    });
+  });
+
+  $$('button[data-delta]').forEach(b => {
+    b.addEventListener("click", async () => {
+      const ch = b.dataset.ch;
+      const d = parseInt(b.dataset.delta, 10);
+      const r = await api("POST", "/api/volume", { channel: ch, delta: d });
+      if (r) applyStatus(r);
+    });
+  });
+}
+
+function applyStatus(resp) {
+  state.status = resp;
+  const s = resp && resp.status;
+  const consoleEnabled = resp && resp.console_enabled;
+  state.consoleControlled = (consoleEnabled !== undefined && consoleEnabled !== null);
+
+  // Reflect intended amp state on the on/off buttons whenever we know it.
+  if (state.consoleControlled) {
+    $$('button[data-power]').forEach(b => {
+      b.classList.toggle("active", (b.dataset.power === "on") === !!consoleEnabled);
+    });
+  }
+
+  document.body.classList.toggle("amp-off",
+    state.consoleControlled && consoleEnabled === false);
+
+  if (!s) {
+    // Distinguish "intentionally off via GPIO" from "no link".
+    if (state.consoleControlled && consoleEnabled === false) {
+      $("#metaFw").textContent = "off";
+      $("#ledPower").classList.remove("on", "dim");
+    } else {
+      $("#metaFw").textContent = "no link";
+    }
+    $("#metaSeen").textContent = resp && resp.last_error ? resp.last_error : "—";
+    return;
+  }
+
+  // Power LED reflects "amp powered & not in standby".
+  const ampOn = !s.standby;
+  $("#ledPower").classList.toggle("on", ampOn);
+  $("#ledPower").classList.toggle("dim", s.standby);
+
+  $("#metaFw").textContent = s.standby ? "standby" : "active";
+  $("#metaSeen").textContent = resp.stale_for ? "seen " + resp.stale_for + " ago" : "—";
+
+  // Inputs
+  const inputNames = { 1: "1", 2: "2", 3: "3", 4: "4", 5: "5", 6: "aux" };
+  $$('#inputs button').forEach(b => {
+    b.classList.toggle("active", inputNames[s.current_input] === b.dataset.input);
+  });
+
+  // Effect for the *current* input.
+  const fxKey = ({ 1:"input_1", 2:"input_2", 3:"input_3", 4:"input_4", 5:"input_5", 6:"aux" })[s.current_input];
+  const fx = fxKey ? s.effects[fxKey] : null;
+  $$('#effects button').forEach(b => {
+    b.classList.toggle("active", b.dataset.effect === fx);
+  });
+
+  // Levels — only update sliders the user isn't currently dragging.
+  for (const c of CHANNELS) {
+    const key = c.id === "main" ? "main_level"
+              : c.id === "rear" ? "rear_level"
+              : c.id === "center" ? "center_level" : "sub_level";
+    const v = s[key];
+    const slider = $(`input[data-ch="${c.id}"]`);
+    const value  = $(`[data-ch="${c.id}"][data-role="value"]`);
+    if (document.activeElement !== slider) slider.value = v;
+    value.textContent = v;
+  }
+
+  // Amplifier-encoded signal status. See logitech-z906/protocol.rst for the
+  // canonical decoding; we render the raw byte for now.
+  const sigMap = { 0x00: "—", 0x01: "5.1", 0x0C: "2.0", 0x0E: "unknown" };
+  $("#kvSignal").textContent  = sigMap[s.signal_status] ?? ("0x" + (s.signal_status|0).toString(16));
+  $("#kvStandby").textContent = s.standby ? "yes" : "no";
+  $("#kvAuto").textContent    = s.auto_standby ? "enabled" : "disabled";
+  $("#kvMute").textContent    = s.mute_flag ? "set" : "clear";
+}
+
+async function refreshTemp() {
+  const r = await fetch("/api/temp").then(r => r.ok ? r.json() : null).catch(() => null);
+  if (r && r.temp != null) $("#kvTemp").textContent = r.temp;
+}
+
+async function poll() {
+  const r = await fetch("/api/status").then(r => r.json()).catch(() => null);
+  if (r) applyStatus(r);
+}
+
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("button");
+  if (!t) return;
+  if (t.dataset.power) {
+    const r = await api("POST", "/api/power", { on: t.dataset.power === "on" });
+    if (r) applyStatus(r);
+  } else if (t.dataset.input) {
+    const r = await api("POST", "/api/input", { input: t.dataset.input });
+    if (r) applyStatus(r);
+  } else if (t.dataset.effect) {
+    const r = await api("POST", "/api/effect", { effect: t.dataset.effect });
+    if (r) applyStatus(r);
+  } else if (t.id === "btnMute") {
+    // Z906 doesn't expose a "muted" flag in the status frame, so this is
+    // a fire-and-forget toggle visualised locally.
+    const willMute = !t.classList.contains("active");
+    const r = await api("POST", "/api/mute", { on: willMute });
+    if (r) {
+      t.classList.toggle("active", willMute);
+      applyStatus(r);
+    }
+  }
+});
+
+renderChannels();
+poll();
+refreshTemp();
+setInterval(poll, 2000);
+setInterval(refreshTemp, 10000);
+</script>
+</body>
+</html>
